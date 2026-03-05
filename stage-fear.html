@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Stage Fear Simulation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #anxiety-hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 120px rgba(255, 0, 0, 0);
+            transition: box-shadow 0.5s;
+        }
+
+        #anxiety-bar-container {
+            position: absolute;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 9px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        #anxiety-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, #ff4444, #ff0000);
+            border-radius: 9px;
+            transition: height 0.4s;
+        }
+
+        #anxiety-label {
+            position: absolute;
+            right: 20px;
+            top: calc(50% + 115px);
+            color: #fff;
+            font: bold 11px Arial;
+            text-align: center;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+            letter-spacing: 1px;
+        }
+
+        #encourage-text {
+            position: absolute;
+            bottom: 80px;
+            width: 100%;
+            text-align: center;
+            color: #4eff91;
+            font: bold 22px Arial;
+            opacity: 0;
+            text-shadow: 0 0 20px rgba(78, 255, 145, 0.6);
+            transition: opacity 0.8s;
+        }
+
+        #phase-text {
+            position: absolute;
+            top: 30px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font: 16px Arial;
+            opacity: 0.7;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        #back-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font: 14px Arial;
+            backdrop-filter: blur(5px);
+            pointer-events: all;
+        }
+
+        #back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HUD Overlay -->
+    <div id="anxiety-hud">
+        <div id="vignette"></div>
+        <div id="anxiety-bar-container">
+            <div id="anxiety-bar"></div>
+        </div>
+        <div id="anxiety-label">ANXIETY</div>
+        <div id="encourage-text"></div>
+        <div id="phase-text"></div>
+    </div>
+    <a href="index.html"><button id="back-btn">← Back to Menu</button></a>
+
+    <a-scene>
+
+        <!-- Auditorium sky -->
+        <a-sky color="#0a0a14"></a-sky>
+
+        <!-- Auditorium lighting -->
+        <a-light type="ambient" color="#334" intensity="0.3"></a-light>
+        <a-light type="spot" position="0 8 -2" target="#podium" intensity="1.5" color="#ffeedd" angle="40"
+            penumbra="0.4"></a-light>
+        <a-light type="point" position="0 6 -12" intensity="0.6" color="#aabbff"></a-light>
+        <a-light type="point" position="-6 5 -8" intensity="0.3" color="#ffccaa"></a-light>
+        <a-light type="point" position="6 5 -8" intensity="0.3" color="#ffccaa"></a-light>
+
+        <!-- Stage floor -->
+        <a-box position="0 0.3 -2" width="10" height="0.6" depth="6" color="#3a2518" material="roughness:0.8"></a-box>
+
+        <!-- Podium -->
+        <a-entity id="podium" position="0 0.6 -1.5">
+            <a-box width="0.8" height="1.2" depth="0.5" color="#5a3a1a" material="roughness:0.6"
+                position="0 0.6 0"></a-box>
+            <a-box width="0.9" height="0.05" depth="0.55" color="#6b4423" position="0 1.22 0"></a-box>
+            <!-- Microphone -->
+            <a-cylinder radius="0.015" height="0.5" color="#333" position="0.15 1.47 0"></a-cylinder>
+            <a-sphere radius="0.03" color="#222" position="0.15 1.72 0"></a-sphere>
+        </a-entity>
+
+        <!-- Auditorium floor -->
+        <a-plane rotation="-90 0 0" width="20" height="25" color="#1a1520" position="0 0 -14"></a-plane>
+
+        <!-- Walls -->
+        <a-box width="22" height="8" depth="0.3" color="#12101a" position="0 4 -25"></a-box>
+        <a-box width="0.3" height="8" depth="30" color="#15121f" position="-11 4 -12"></a-box>
+        <a-box width="0.3" height="8" depth="30" color="#15121f" position="11 4 -12"></a-box>
+        <a-box width="22" height="0.3" depth="30" color="#0d0b15" position="0 8 -12"></a-box>
+
+        <!-- EXIT sign -->
+        <a-box width="1.2" height="0.4" depth="0.05" color="#ff0000" position="0 7.5 -24.8"
+            material="emissive:#ff0000; emissiveIntensity:0.5"></a-box>
+        <a-text value="EXIT" position="0 7.5 -24.7" align="center" color="#fff" scale="0.8 0.8 0.8"></a-text>
+
+        <!-- Audience -->
+        <a-entity id="audience"></a-entity>
+
+        <!-- Camera on stage -->
+        <a-entity position="0 1.6 1">
+            <a-camera>
+                <a-cursor color="yellow"></a-cursor>
+            </a-camera>
+        </a-entity>
+
+    </a-scene>
+
+    <script>
+        const audienceEl = document.querySelector('#audience');
+        const audienceMembers = [];
+
+        const rows = [
+            { z: -6, y: 0.2, seats: [-4, -2.8, -1.6, -0.4, 0.4, 1.6, 2.8, 4] },
+            { z: -8, y: 0.5, seats: [-5, -3.5, -2, -0.6, 0.6, 2, 3.5, 5] },
+            { z: -10, y: 0.9, seats: [-5.5, -4, -2.5, -1, 1, 2.5, 4, 5.5] },
+            { z: -13, y: 1.3, seats: [-6, -4.3, -2.6, -1, 1, 2.6, 4.3, 6] },
+            { z: -16, y: 1.7, seats: [-6.5, -4.8, -3, -1.2, 1.2, 3, 4.8, 6.5] },
+        ];
+
+        const skinColors = ['#e8b89d', '#c68c6e', '#f5d0b5', '#a0714f', '#d4a07a', '#8d5c3c'];
+        const shirtColors = ['#2244aa', '#aa2233', '#22aa44', '#8833aa', '#aa8822', '#338899',
+            '#555555', '#884422', '#223366', '#663344', '#336644', '#aa5500'];
+
+        rows.forEach((row) => {
+            const bench = document.createElement('a-box');
+            bench.setAttribute('width', row.seats.length * 1.3 + 1);
+            bench.setAttribute('height', 0.35);
+            bench.setAttribute('depth', 0.6);
+            bench.setAttribute('color', '#2a1f14');
+            bench.setAttribute('position', `0 ${row.y} ${row.z}`);
+            audienceEl.appendChild(bench);
+
+            row.seats.forEach((x) => {
+                const person = document.createElement('a-entity');
+                person.setAttribute('position', `${x} ${row.y + 0.18} ${row.z}`);
+
+                const skin = skinColors[Math.floor(Math.random() * skinColors.length)];
+                const shirt = shirtColors[Math.floor(Math.random() * shirtColors.length)];
+
+                const body = document.createElement('a-cylinder');
+                body.setAttribute('radius', 0.22); body.setAttribute('height', 0.7);
+                body.setAttribute('color', shirt); body.setAttribute('position', '0 0.55 0');
+                person.appendChild(body);
+
+                const head = document.createElement('a-sphere');
+                head.setAttribute('radius', 0.16); head.setAttribute('color', skin);
+                head.setAttribute('position', '0 1.05 0');
+                const initRot = (Math.random() - 0.5) * 140;
+                head.setAttribute('rotation', `0 ${initRot} 0`);
+                person.appendChild(head);
+
+                const eyeL = document.createElement('a-sphere');
+                eyeL.setAttribute('radius', 0.025); eyeL.setAttribute('color', '#111');
+                eyeL.setAttribute('position', '-0.06 1.08 0.14');
+                person.appendChild(eyeL);
+
+                const eyeR = document.createElement('a-sphere');
+                eyeR.setAttribute('radius', 0.025); eyeR.setAttribute('color', '#111');
+                eyeR.setAttribute('position', '0.06 1.08 0.14');
+                person.appendChild(eyeR);
+
+                audienceEl.appendChild(person);
+                audienceMembers.push({ el: person, head, x, z: row.z, initRot });
+            });
+        });
+
+        // === SIMULATION ===
+        const simStartTime = Date.now();
+        let anxietyLevel = 0;
+        let currentPhase = 0;
+
+        const vignette = document.getElementById('vignette');
+        const anxietyBar = document.getElementById('anxiety-bar');
+        const encourageText = document.getElementById('encourage-text');
+        const phaseText = document.getElementById('phase-text');
+
+        const encouragements = [
+            "You're doing great...", "They're just people.",
+            "Breathe. You belong here.", "This feeling will pass.",
+            "You are stronger than your fear.", "Focus on your message.",
+            "Everyone wants you to succeed."
+        ];
+
+        function calcAngle(px, pz) {
+            return Math.atan2(0 - px, 0 - pz) * (180 / Math.PI);
+        }
+
+        let encourageIndex = 0;
+        function showEncouragement() {
+            encourageText.style.opacity = 1;
+            encourageText.textContent = encouragements[encourageIndex % encouragements.length];
+            encourageIndex++;
+            setInterval(() => {
+                if (currentPhase < 4) return;
+                encourageText.style.opacity = 0;
+                setTimeout(() => {
+                    encourageText.textContent = encouragements[encourageIndex % encouragements.length];
+                    encourageText.style.opacity = 1;
+                    encourageIndex++;
+                }, 400);
+            }, 3000);
+        }
+
+        function tick() {
+            const elapsed = (Date.now() - simStartTime) / 1000;
+            let newPhase = 0;
+
+            if (elapsed < 5) {
+                newPhase = 1;
+                anxietyLevel = Math.min(15, elapsed * 3);
+                phaseText.textContent = '🎤 You step onto the stage...';
+            } else if (elapsed < 12) {
+                newPhase = 2;
+                anxietyLevel = 15 + ((elapsed - 5) / 7) * 50;
+                phaseText.textContent = '👀 People are starting to notice you...';
+            } else if (elapsed < 20) {
+                newPhase = 3;
+                anxietyLevel = 65 + ((elapsed - 12) / 8) * 35;
+                phaseText.textContent = '😰 Everyone is staring at you...';
+            } else if (elapsed < 35) {
+                newPhase = 4;
+                anxietyLevel = Math.max(5, 100 - ((elapsed - 20) / 15) * 95);
+                phaseText.textContent = '😌 You\'re adjusting... It\'s okay.';
+            } else {
+                newPhase = 5;
+                anxietyLevel = 5;
+                phaseText.textContent = '✨ You did it! The fear is fading.';
+            }
+
+            audienceMembers.forEach((m, i) => {
+                const target = calcAngle(m.x, m.z);
+                let headRot;
+                if (newPhase <= 1) {
+                    headRot = m.initRot + Math.sin(elapsed * 0.8 + i * 1.3) * 20;
+                } else if (newPhase === 2) {
+                    const p = (elapsed - 5) / 7;
+                    headRot = i % 2 === 0
+                        ? m.initRot + (target - m.initRot) * Math.min(1, p)
+                        : m.initRot + Math.sin(elapsed * 0.6 + i) * 15;
+                } else {
+                    const p = newPhase === 3 ? Math.min(1, (elapsed - 12) / 3) : 1;
+                    headRot = m.initRot + (target - m.initRot) * p;
+                    if (newPhase >= 4) headRot += Math.sin(elapsed * 0.3 + i * 0.7) * 3;
+                }
+                m.head.setAttribute('rotation', `${Math.sin(elapsed + i) * 3} ${headRot} 0`);
+            });
+
+            if (newPhase !== currentPhase) {
+                currentPhase = newPhase;
+                if (newPhase === 4) showEncouragement();
+            }
+
+            anxietyBar.style.height = anxietyLevel + '%';
+            const r = Math.floor(anxietyLevel * 2.55);
+            vignette.style.boxShadow = `inset 0 0 ${60 + anxietyLevel}px rgba(${r},0,0,${anxietyLevel / 200})`;
+
+            requestAnimationFrame(tick);
+        }
+
+        tick();
+    </script>
+</body>
+
+</html>
